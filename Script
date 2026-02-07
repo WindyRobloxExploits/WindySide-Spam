@@ -1,0 +1,134 @@
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
+
+local LocalPlayer = Players.LocalPlayer
+
+-- ScreenGui
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "WindyRGBChatGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = game:GetService("CoreGui")
+
+-- Main Frame (bottom-left)
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 320, 0, 260)
+MainFrame.Position = UDim2.new(0, 10, 1, -270) -- 10px from left, 10px from bottom
+MainFrame.BorderSizePixel = 0
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+
+-- Top Bar
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 32)
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+Instance.new("UICorner", TopBar).CornerRadius = UDim.new(0, 12)
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 1, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "Windy RGB Chat GUI"
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Parent = TopBar
+
+-- TextBox for message
+local MessageBox = Instance.new("TextBox")
+MessageBox.Size = UDim2.new(0, 280, 0, 40)
+MessageBox.Position = UDim2.new(0.5, -140, 0, 60)
+MessageBox.PlaceholderText = "Enter your message here"
+MessageBox.Text = ""
+MessageBox.Font = Enum.Font.Gotham
+MessageBox.TextSize = 16
+MessageBox.ClearTextOnFocus = false
+MessageBox.BackgroundColor3 = Color3.fromRGB(30,30,30)
+MessageBox.TextColor3 = Color3.fromRGB(255,255,255)
+MessageBox.BorderSizePixel = 0
+MessageBox.Parent = MainFrame
+Instance.new("UICorner", MessageBox).CornerRadius = UDim.new(0,8)
+
+-- TextBox for delay
+local DelayBox = Instance.new("TextBox")
+DelayBox.Size = UDim2.new(0, 280, 0, 40)
+DelayBox.Position = UDim2.new(0.5, -140, 0, 110)
+DelayBox.PlaceholderText = "Delay (seconds)"
+DelayBox.Text = "5"
+DelayBox.Font = Enum.Font.Gotham
+DelayBox.TextSize = 16
+DelayBox.ClearTextOnFocus = false
+DelayBox.BackgroundColor3 = Color3.fromRGB(30,30,30)
+DelayBox.TextColor3 = Color3.fromRGB(255,255,255)
+DelayBox.BorderSizePixel = 0
+DelayBox.Parent = MainFrame
+Instance.new("UICorner", DelayBox).CornerRadius = UDim.new(0,8)
+
+-- Start/Stop Button
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Size = UDim2.new(0, 200, 0, 45)
+ToggleButton.Position = UDim2.new(0.5, -100, 0, 170)
+ToggleButton.Text = "START"
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.TextSize = 18
+ToggleButton.BackgroundColor3 = Color3.fromRGB(30,30,30)
+ToggleButton.TextColor3 = Color3.fromRGB(255,80,80)
+ToggleButton.BorderSizePixel = 0
+ToggleButton.Parent = MainFrame
+Instance.new("UICorner", ToggleButton).CornerRadius = UDim.new(1,0)
+
+local Stroke = Instance.new("UIStroke")
+Stroke.Thickness = 2
+Stroke.Color = Color3.fromRGB(255,255,255)
+Stroke.Parent = ToggleButton
+
+-- RGB Effect
+local hue = 0
+RunService.RenderStepped:Connect(function(dt)
+    hue = (hue + dt*0.25)%1
+    local rgb = Color3.fromHSV(hue,1,1)
+    MainFrame.BackgroundColor3 = rgb
+    TopBar.BackgroundColor3 = rgb
+    Stroke.Color = rgb
+end)
+
+-- Toggle state
+local Enabled = false
+ToggleButton.MouseButton1Click:Connect(function()
+    Enabled = not Enabled
+    if Enabled then
+        ToggleButton.Text = "STOP"
+        ToggleButton.TextColor3 = Color3.fromRGB(80,255,80)
+    else
+        ToggleButton.Text = "START"
+        ToggleButton.TextColor3 = Color3.fromRGB(255,80,80)
+    end
+end)
+
+-- Chat Function
+local function SendChat(msg)
+    if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+        TextChatService.TextChannels.RBXGeneral:SendAsync(msg)
+    else
+        LocalPlayer:Chat(msg)
+    end
+end
+
+-- Spam Loop
+task.spawn(function()
+    while true do
+        task.wait(0.1)
+        if Enabled then
+            local message = MessageBox.Text
+            local delay = tonumber(DelayBox.Text) or 5
+            if message ~= "" then
+                SendChat(message)
+            end
+            task.wait(delay)
+        else
+            task.wait(0.5)
+        end
+    end
+end)
